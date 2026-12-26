@@ -1,6 +1,6 @@
 # swipe-detect
 [![npm](https://img.shields.io/npm/v/swipe-detect.svg)](https://www.npmjs.com/package/swipe-detect)
-![CircleCI (all branches)](https://img.shields.io/circleci/project/github/mhfen/swipe-detect/master.svg)
+[![test](https://github.com/mhfen/swipe-detect/actions/workflows/test.yml/badge.svg)](https://github.com/mhfen/swipe-detect/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 A touchevent swipe detection utility for JavaScript applications.
@@ -20,24 +20,28 @@ $ yarn add swipe-detect
 ```javascript
 import swipeDetect from 'swipe-detect';
 
-swipeDetect(TARGET_DOM_NODE, YOUR_CALLBACK, THRESHOLD_FOR_SWIPE);
+const swiper = swipeDetect(element, (direction) => {
+  console.log(direction); // 'left' | 'right' | 'up' | 'down'
+}, 150, 300);
+
+swiper.disable(); // remove listeners, e.g. on unmount
+swiper.enable();  // re-attach
 ```
 
-Where `TARGET_DOM_NODE` is the element you want to listen for swipes on, `YOUR_CALLBACK` is the function that should be called when a swipe occurs, and `THRESHOLD_FOR_SWIPE` is an `int` representing the pixels you want a swipe to gather before it is considered a swipe. Defaults to `150`.
+| Argument | Default | Description |
+| --- | --- | --- |
+| `target` | | Element to listen on |
+| `callback` | | Called with the swipe direction |
+| `threshold` | `150` | Minimum distance in px |
+| `allowedTime` | `300` | Maximum swipe duration in ms |
 
-The callback will receive either `'left'`, `'right'`, `'up'` or `'down'`.
+Zero dependencies. Ships as an ES module with TypeScript types.
 
 ## Contributing
 
 Create an Issue if there is not already one created. Open up a Pull Request against `master` with your fix branch.
 
-### Install Dependencies
-
-```bash
-$ npm install
-```
-
-### Run Tests
+### Run Tests (Node 20+)
 
 ```bash
 $ npm test

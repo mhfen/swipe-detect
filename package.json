@@ -1,10 +1,22 @@
 {
   "name": "swipe-detect",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "A touchevent swipe detection utility for JavaScript applications.",
-  "main": "dist/index.js",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "sideEffects": false,
   "scripts": {
-    "test": "jest"
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -22,22 +34,5 @@
   "bugs": {
     "url": "https://github.com/mhfen/swipe-detect/issues"
   },
-  "homepage": "https://github.com/mhfen/swipe-detect#readme",
-  "devDependencies": {
-    "babel-jest": "^23.6.0",
-    "babel-preset-env": "^1.7.0",
-    "eslint": "^5.7.0",
-    "jest": "^23.6.0"
-  },
-  "jest": {
-    "moduleFileExtensions": [
-      "js"
-    ],
-    "transform": {
-      "^.+\\.js$": "<rootDir>/node_modules/babel-jest"
-    },
-    "moduleNameMapper": {
-      "^~/(.*)$": "<rootDir>/$1"
-    }
-  }
+  "homepage": "https://github.com/mhfen/swipe-detect#readme"
 }
