@@ -57,6 +57,19 @@ test('ignores swipe under threshold', () => {
   assert.deepEqual(swipes, []);
 });
 
+test('threshold is inclusive', () => {
+  const { swipes, swipe } = setup(150);
+  swipe([200, 200], [50, 200]);
+  swipe([200, 200], [51, 200]);
+  assert.deepEqual(swipes, ['left']);
+});
+
+test('allowedTime is inclusive', () => {
+  const { swipes, swipe } = setup(150, 300);
+  swipe([200, 200], [0, 200], 300);
+  assert.deepEqual(swipes, ['left']);
+});
+
 test('ignores exact diagonal', () => {
   const { swipes, swipe } = setup();
   swipe([0, 0], [200, 200]);
@@ -99,6 +112,15 @@ test('disable removes listeners and enable restores them', () => {
   swiper.enable();
   swipe([200, 200], [0, 200]);
   assert.deepEqual(swipes, ['left']);
+});
+
+test('disable discards a touch in progress', () => {
+  const { target, swiper, swipes } = setup();
+  target.dispatchEvent(touch('touchstart', 200, 200));
+  swiper.disable();
+  swiper.enable();
+  target.dispatchEvent(touch('touchend', 0, 200));
+  assert.deepEqual(swipes, []);
 });
 
 test('enable twice does not double-fire', () => {
