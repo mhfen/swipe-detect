@@ -99,6 +99,29 @@ test('rejects angles outside the supported range', () => {
   }
 });
 
+test('reports signed displacement, duration, distance, and average speed', () => {
+  const { swiper, swipe } = setup();
+  let result;
+  swiper.callback = (direction, details) => {
+    result = { direction, details };
+  };
+  swipe([300, 100], [0, 500], 200);
+  assert.deepEqual(result, {
+    direction: 'down',
+    details: { dx: -300, dy: 400, duration: 200, distance: 500, velocity: 2.5 },
+  });
+});
+
+test('reports zero velocity when both touches have the same timestamp', () => {
+  const { swiper, swipe } = setup();
+  let velocity;
+  swiper.callback = (direction, details) => {
+    velocity = details.velocity;
+  };
+  swipe([0, 0], [200, 0], 0);
+  assert.equal(velocity, 0);
+});
+
 test('ignores swipe under threshold', () => {
   const { swipes, swipe } = setup(150);
   swipe([150, 150], [50, 150]);

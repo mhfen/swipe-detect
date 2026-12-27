@@ -31,7 +31,7 @@ swiper.enable();  // re-attach
 | Argument | Default | Description |
 | --- | --- | --- |
 | `target` | | Element to listen on |
-| `callback` | | Called with the swipe direction |
+| `callback` | | Called with the swipe direction and gesture details |
 | `threshold` | `150` | Minimum distance in px |
 | `allowedTime` | `300` | Maximum swipe duration in ms |
 
@@ -56,6 +56,23 @@ const swiper = swipeDetect(element, (direction) => {
 | `maxAngle` | `45` | Maximum deviation from the dominant axis in degrees, from 0 to 45 |
 
 The limits are inclusive. Exact diagonals are always ignored.
+
+### Gesture details
+
+The callback receives the direction first and a `SwipeDetails` object second.
+
+```javascript
+swipeDetect(element, (direction, { velocity }) => {
+  console.log(direction, velocity);
+});
+```
+
+| Field | Description |
+| --- | --- |
+| `dx`, `dy` | Signed displacement in px. Positive values move right and down. |
+| `duration` | Elapsed time in ms |
+| `distance` | Straight-line distance between start and end in px |
+| `velocity` | Average speed in px/ms. Zero when the duration is zero. |
 
 Zero dependencies. Ships as an ES module with TypeScript types.
 
