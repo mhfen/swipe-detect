@@ -125,6 +125,20 @@ test('reports zero velocity when both touches have the same timestamp', () => {
   assert.equal(velocity, 0);
 });
 
+test('shouldStart can reject a touch and allow the next one', () => {
+  const starts = [];
+  const { swipe, swipes } = setup({
+    shouldStart(event) {
+      starts.push(event.type);
+      return event.changedTouches[0].pageX < 20;
+    },
+  });
+  swipe([50, 0], [250, 0]);
+  swipe([10, 0], [210, 0]);
+  assert.deepEqual(starts, ['touchstart', 'touchstart']);
+  assert.deepEqual(swipes, ['right']);
+});
+
 test('ignores swipe under threshold', () => {
   const { swipes, swipe } = setup(150);
   swipe([150, 150], [50, 150]);
@@ -255,6 +269,21 @@ for (const pointerType of ['mouse', 'pen', 'touch']) {
     assert.deepEqual(touchOnly.swipes, []);
   });
 }
+
+test('shouldStart filters pointers before capture', () => {
+  const { target, swipes } = setup({
+    input: 'pointer',
+    shouldStart: (event) => event.pointerType === 'pen',
+  });
+  const captures = [];
+  target.setPointerCapture = (id) => captures.push(id);
+  target.dispatchEvent(pointer('pointerdown', 0, 0, { pointerType: 'mouse' }));
+  target.dispatchEvent(pointer('pointerup', 200, 0));
+  target.dispatchEvent(pointer('pointerdown', 0, 0, { pointerType: 'pen', pointerId: 2 }));
+  target.dispatchEvent(pointer('pointerup', 200, 0, { pointerId: 2 }));
+  assert.deepEqual(captures, [2]);
+  assert.deepEqual(swipes, ['right']);
+});
 
 test('ignores secondary buttons and non-primary pointers', () => {
   const { target, swipes } = setup({ input: 'pointer' });

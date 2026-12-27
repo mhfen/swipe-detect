@@ -51,12 +51,21 @@ const swiper = swipeDetect(element, (direction) => {
 | Option | Default | Description |
 | --- | --- | --- |
 | `input` | `'touch'` | Use `'pointer'` for mouse, pen, and touch input |
+| `shouldStart` | Allow all | Return `false` from a start-event predicate to skip the gesture |
 | `threshold` | `150` | Minimum movement along the dominant axis in px |
 | `allowedTime` | `300` | Maximum duration in ms |
 | `directions` | All four | Accepted directions. An empty array ignores every swipe. |
 | `maxAngle` | `45` | Maximum deviation from the dominant axis in degrees, from 0 to 45 |
 
 The limits are inclusive. Exact diagonals are always ignored.
+
+Use `shouldStart` to limit swipes to a handle. It receives the original `touchstart` or `pointerdown` event before pointer capture.
+
+```javascript
+swipeDetect(card, dismiss, {
+  shouldStart: (event) => event.target instanceof Node && handle.contains(event.target),
+});
+```
 
 ### Gesture details
 
