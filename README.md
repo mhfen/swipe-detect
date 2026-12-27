@@ -3,7 +3,7 @@
 [![test](https://github.com/mhfen/swipe-detect/actions/workflows/test.yml/badge.svg)](https://github.com/mhfen/swipe-detect/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A touchevent swipe detection utility for JavaScript applications.
+A swipe detection utility for JavaScript applications with touch and pointer support.
 
 ## Install
 
@@ -50,6 +50,7 @@ const swiper = swipeDetect(element, (direction) => {
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `input` | `'touch'` | Use `'pointer'` for mouse, pen, and touch input |
 | `threshold` | `150` | Minimum movement along the dominant axis in px |
 | `allowedTime` | `300` | Maximum duration in ms |
 | `directions` | All four | Accepted directions. An empty array ignores every swipe. |
@@ -73,6 +74,24 @@ swipeDetect(element, (direction, { velocity }) => {
 | `duration` | Elapsed time in ms |
 | `distance` | Straight-line distance between start and end in px |
 | `velocity` | Average speed in px/ms. Zero when the duration is zero. |
+
+### Pointer Events
+
+Set `input: 'pointer'` to listen for primary pointer gestures. On elements that support pointer capture, a swipe can end outside the element. The browser releases capture when the pointer goes up or is canceled.
+
+```javascript
+swipeDetect(carousel, (direction) => {
+  console.log(direction);
+}, { input: 'pointer', directions: ['left', 'right'] });
+```
+
+Allow vertical page scrolling and pinch zoom on a horizontal carousel.
+
+```css
+.carousel {
+  touch-action: pan-y pinch-zoom;
+}
+```
 
 Zero dependencies. Ships as an ES module with TypeScript types.
 

@@ -1,7 +1,9 @@
 const LISTENER_OPTIONS = { passive: true };
 
 class SwipeDetect {
-  constructor(target, callback, { threshold = 150, allowedTime = 300, directions, maxAngle = 45 }) {
+  constructor(target, callback, {
+    threshold = 150, allowedTime = 300, directions, maxAngle = 45, input = 'touch',
+  }) {
     if (!(maxAngle >= 0 && maxAngle <= 45)) {
       throw new RangeError('maxAngle must be between 0 and 45 degrees');
     }
@@ -13,25 +15,60 @@ class SwipeDetect {
     this.directions = directions;
     this.maxAngle = maxAngle;
     this.start = null;
+    this.listeners = input === 'pointer'
+      ? [
+        ['pointerdown', this.startPointer],
+        ['pointerup', this.endPointer],
+        ['pointercancel', this.cancelPointer],
+        ['lostpointercapture', this.cancelPointer],
+      ]
+      : [
+        ['touchstart', this.recordTouchStartValues],
+        ['touchend', this.detectSwipeDirection],
+        ['touchcancel', this.reset],
+      ];
 
     this.enable();
   }
 
   enable() {
-    this.target.addEventListener('touchstart', this.recordTouchStartValues, LISTENER_OPTIONS);
-    this.target.addEventListener('touchend', this.detectSwipeDirection, LISTENER_OPTIONS);
-    this.target.addEventListener('touchcancel', this.reset, LISTENER_OPTIONS);
+    for (const [type, listener] of this.listeners) {
+      this.target.addEventListener(type, listener, LISTENER_OPTIONS);
+    }
   }
 
   disable() {
-    this.target.removeEventListener('touchstart', this.recordTouchStartValues, LISTENER_OPTIONS);
-    this.target.removeEventListener('touchend', this.detectSwipeDirection, LISTENER_OPTIONS);
-    this.target.removeEventListener('touchcancel', this.reset, LISTENER_OPTIONS);
+    for (const [type, listener] of this.listeners) {
+      this.target.removeEventListener(type, listener, LISTENER_OPTIONS);
+    }
     this.reset();
   }
 
   reset = () => {
+    const pointerId = this.start?.pointerId;
     this.start = null;
+    if (pointerId !== undefined && this.target.hasPointerCapture?.(pointerId)) {
+      this.target.releasePointerCapture(pointerId);
+    }
+  };
+
+  startPointer = (e) => {
+    if (this.start || !e.isPrimary || e.button !== 0) {
+      this.reset();
+      return;
+    }
+
+    const { pointerId, pageX, pageY } = e;
+    this.target.setPointerCapture?.(pointerId);
+    this.start = { pointerId, x: pageX, y: pageY, time: Date.now() };
+  };
+
+  endPointer = (e) => {
+    if (this.start?.pointerId === e.pointerId) this.detectSwipeDirection(e);
+  };
+
+  cancelPointer = (e) => {
+    if (this.start?.pointerId === e.pointerId) this.reset();
   };
 
   recordTouchStartValues = (e) => {
@@ -54,7 +91,7 @@ class SwipeDetect {
     const duration = Date.now() - start.time;
     if (duration > this.allowedTime) return;
 
-    const { pageX, pageY } = e.changedTouches[0];
+    const { pageX, pageY } = e.changedTouches?.[0] ?? e;
     const dx = pageX - start.x;
     const dy = pageY - start.y;
     const direction = getDirection(dx, dy, this);
@@ -86,6 +123,7 @@ function getDirection(dx, dy, { threshold, directions, maxAngle }) {
 
 /**
  * @typedef {object} SwipeOptions
+ * @property {'touch'|'pointer'} [input='touch'] Event family to listen for
  * @property {number} [threshold=150] Minimum distance in px
  * @property {number} [allowedTime=300] Maximum duration in ms
  * @property {string[]} [directions] Accepted swipe directions

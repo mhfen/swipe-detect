@@ -220,6 +220,80 @@ test('touchcancel discards the pending swipe', () => {
   assert.deepEqual(swipes, []);
 });
 
+function pointer(type, pageX, pageY, overrides = {}) {
+  return Object.assign(new Event(type), {
+    pageX, pageY, pointerId: 1, isPrimary: true, button: 0, ...overrides,
+  });
+}
+
+for (const pointerType of ['mouse', 'pen', 'touch']) {
+  test(`detects a ${pointerType} swipe only in pointer mode`, () => {
+    const { target, swipes, swipe } = setup({ input: 'pointer', directions: ['right'] });
+    const touchOnly = setup();
+    for (const element of [target, touchOnly.target]) {
+      element.dispatchEvent(pointer('pointerdown', 0, 0, { pointerType }));
+      element.dispatchEvent(pointer('pointerup', 200, 0, { pointerType }));
+    }
+    swipe([0, 0], [200, 0]);
+    assert.deepEqual(swipes, ['right']);
+    assert.deepEqual(touchOnly.swipes, []);
+  });
+}
+
+test('ignores secondary buttons and non-primary pointers', () => {
+  const { target, swipes } = setup({ input: 'pointer' });
+  for (const overrides of [{ button: 2 }, { isPrimary: false }]) {
+    target.dispatchEvent(pointer('pointerdown', 0, 0, overrides));
+    target.dispatchEvent(pointer('pointerup', 200, 0, overrides));
+  }
+  assert.deepEqual(swipes, []);
+});
+
+test('only the tracked pointer can complete or cancel the swipe', () => {
+  const { target, swipes } = setup({ input: 'pointer' });
+  target.dispatchEvent(pointer('pointerdown', 0, 0));
+  target.dispatchEvent(pointer('pointerup', 0, 200, { pointerId: 2 }));
+  target.dispatchEvent(pointer('pointercancel', 0, 0, { pointerId: 2 }));
+  target.dispatchEvent(pointer('pointerup', 200, 0));
+  assert.deepEqual(swipes, ['right']);
+});
+
+for (const type of ['pointercancel', 'lostpointercapture']) {
+  test(`${type} discards the pending swipe`, () => {
+    const { target, swipes } = setup({ input: 'pointer' });
+    target.dispatchEvent(pointer('pointerdown', 0, 0));
+    target.dispatchEvent(pointer(type, 0, 0));
+    target.dispatchEvent(pointer('pointerup', 200, 0));
+    assert.deepEqual(swipes, []);
+  });
+}
+
+test('a second pointer cancels the gesture', () => {
+  const { target, swipes } = setup({ input: 'pointer' });
+  target.dispatchEvent(pointer('pointerdown', 0, 0));
+  target.dispatchEvent(pointer('pointerdown', 200, 0, { pointerId: 2, isPrimary: false }));
+  target.dispatchEvent(pointer('pointerup', 200, 0));
+  assert.deepEqual(swipes, []);
+});
+
+test('captures the pointer and releases it on disable', () => {
+  const { target, swiper, swipes } = setup({ input: 'pointer' });
+  const captured = new Set();
+  target.setPointerCapture = (id) => captured.add(id);
+  target.hasPointerCapture = (id) => captured.has(id);
+  target.releasePointerCapture = (id) => captured.delete(id);
+
+  target.dispatchEvent(pointer('pointerdown', 0, 0));
+  assert.ok(captured.has(1));
+  swiper.disable();
+  assert.equal(captured.size, 0);
+  target.dispatchEvent(pointer('pointerdown', 0, 0));
+  assert.equal(captured.size, 0);
+  swiper.enable();
+  target.dispatchEvent(pointer('pointerup', 200, 0));
+  assert.deepEqual(swipes, []);
+});
+
 test('disable removes listeners and enable restores them', () => {
   const { swiper, swipes, swipe } = setup();
 
