@@ -46,10 +46,10 @@ class SwipeDetect {
   }
 
   reset = () => {
-    const pointerId = this.start?.pointerId;
+    const { pointerId, captureTarget } = this.start ?? {};
     this.start = null;
-    if (pointerId !== undefined && this.target.hasPointerCapture?.(pointerId)) {
-      this.target.releasePointerCapture(pointerId);
+    if (captureTarget?.hasPointerCapture?.(pointerId)) {
+      captureTarget.releasePointerCapture(pointerId);
     }
   };
 
@@ -62,8 +62,9 @@ class SwipeDetect {
     if (this.shouldStart && !this.shouldStart(e)) return;
 
     const { pointerId, pageX, pageY } = e;
-    this.target.setPointerCapture?.(pointerId);
-    this.start = { pointerId, x: pageX, y: pageY, time: Date.now() };
+    const captureTarget = e.target?.setPointerCapture ? e.target : this.target;
+    captureTarget.setPointerCapture?.(pointerId);
+    this.start = { pointerId, captureTarget, x: pageX, y: pageY, time: Date.now() };
   };
 
   endPointer = (e) => {

@@ -1,6 +1,6 @@
 {
   "name": "swipe-detect",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "A swipe detection utility for JavaScript applications with touch and pointer support.",
   "type": "module",
   "exports": {
