@@ -78,6 +78,22 @@ swipeDetect(element, onSwipe, {
 
 Both limits are inclusive. `minDistance` measures movement along the dominant axis in px. `minVelocity` measures average straight-line speed in px/ms. The time, direction, and angle filters apply to all swipes.
 
+### Live feedback
+
+Use `onMove` to follow a drag. It receives signed `dx` and `dy` in px from the starting point and elapsed `duration` in ms. The swipe callback runs on a successful release. Otherwise, `onCancel` runs once when the gesture is rejected, interrupted, or disabled.
+
+```javascript
+swipeDetect(card, dismiss, {
+  directions: ['left', 'right'],
+  onMove: ({ dx }) => {
+    card.style.transform = `translateX(${dx}px)`;
+  },
+  onCancel: () => {
+    card.style.transform = '';
+  },
+});
+```
+
 ### Gesture details
 
 The callback receives the direction first and a `SwipeDetails` object second.
