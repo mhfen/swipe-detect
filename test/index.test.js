@@ -276,6 +276,25 @@ test('a second pointer cancels the gesture', () => {
   assert.deepEqual(swipes, []);
 });
 
+test('captures on the original child and releases capture there on disable', () => {
+  const { target, swiper } = setup({ input: 'pointer' });
+  const captured = new Set();
+  const child = {
+    setPointerCapture: (id) => captured.add(id),
+    hasPointerCapture: (id) => captured.has(id),
+    releasePointerCapture: (id) => captured.delete(id),
+  };
+  const parentCaptures = [];
+  target.setPointerCapture = (id) => parentCaptures.push(id);
+  const down = pointer('pointerdown', 0, 0, { pointerId: 7 });
+  Object.defineProperty(down, 'target', { value: child });
+  target.dispatchEvent(down);
+  assert.deepEqual(parentCaptures, []);
+  assert.ok(captured.has(7));
+  swiper.disable();
+  assert.equal(captured.size, 0);
+});
+
 test('captures the pointer and releases it on disable', () => {
   const { target, swiper, swipes } = setup({ input: 'pointer' });
   const captured = new Set();
