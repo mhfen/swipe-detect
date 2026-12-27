@@ -68,8 +68,8 @@ class SwipeDetect {
   reportMove = (e) => {
     const start = this.start;
     if (!start) return;
-    const point = e.changedTouches?.[0] ?? e;
-    if (start.identifier !== point.identifier || start.pointerId !== point.pointerId) return;
+    const point = getTrackedPoint(e, start);
+    if (!point) return;
 
     this.onMove({
       dx: point.pageX - start.x,
@@ -101,7 +101,7 @@ class SwipeDetect {
   };
 
   cancelTouch = (e) => {
-    if (this.start?.identifier === e.changedTouches[0]?.identifier) this.reset();
+    if (this.start && getTrackedPoint(e, this.start)) this.reset();
   };
 
   recordTouchStartValues = (e) => {
@@ -117,16 +117,17 @@ class SwipeDetect {
   };
 
   detectSwipeDirection = (e) => {
-    if (this.start?.identifier !== e.changedTouches?.[0]?.identifier) return;
-
     const start = this.start;
-    this.start = null;
     if (!start) return;
+
+    const point = getTrackedPoint(e, start);
+    if (!point) return;
+    this.start = null;
 
     const duration = Date.now() - start.time;
     if (duration > this.allowedTime) return this.onCancel?.();
 
-    const { pageX, pageY } = e.changedTouches?.[0] ?? e;
+    const { pageX, pageY } = point;
     const dx = pageX - start.x;
     const dy = pageY - start.y;
     const direction = getDirection(dx, dy, this, duration);
@@ -140,6 +141,13 @@ class SwipeDetect {
       pointerType: e.changedTouches ? 'touch' : e.pointerType,
     });
   };
+}
+
+function getTrackedPoint(event, start) {
+  if (event.changedTouches) {
+    return Array.prototype.find.call(event.changedTouches, touch => touch.identifier === start.identifier);
+  }
+  if (event.pointerId === start.pointerId) return event;
 }
 
 function getDirection(dx, dy, { threshold, directions, maxAngle, flick }, duration) {
