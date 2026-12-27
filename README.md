@@ -1,9 +1,9 @@
 # swipe-detect
-[![npm](https://img.shields.io/npm/v/swipe-detect.svg)](https://www.npmjs.com/package/swipe-detect)
+[![npm version](https://badgen.net/npm/v/swipe-detect)](https://www.npmjs.com/package/swipe-detect)
 [![test](https://github.com/mhfen/swipe-detect/actions/workflows/test.yml/badge.svg)](https://github.com/mhfen/swipe-detect/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A swipe detection utility for JavaScript applications with touch and pointer support.
+A swipe detection utility for JavaScript applications with touch and pointer support. Zero dependencies. Ships as an ES module with TypeScript types.
 
 ## Install
 
@@ -92,8 +92,6 @@ Allow vertical page scrolling and pinch zoom on a horizontal carousel.
   touch-action: pan-y pinch-zoom;
 }
 ```
-
-Zero dependencies. Ships as an ES module with TypeScript types.
 
 ## Contributing
 
