@@ -389,6 +389,58 @@ test('captures the pointer and releases it on disable', () => {
   assert.deepEqual(swipes, []);
 });
 
+test('reports live touch displacement and confirms the swipe on release', () => {
+  const events = [];
+  const { target, swiper } = setup({
+    onMove: (move) => events.push(move),
+    onCancel: () => events.push('cancel'),
+  });
+  swiper.callback = (direction) => events.push(direction);
+  target.dispatchEvent(touch('touchstart', 200, 100, 1));
+  now += 20;
+  target.dispatchEvent(touch('touchmove', 150, 105, 2));
+  target.dispatchEvent(touch('touchcancel', 150, 105, 2));
+  target.dispatchEvent(touch('touchmove', 120, 105, 1));
+  now += 30;
+  target.dispatchEvent(touch('touchmove', 50, 110, 1));
+  target.dispatchEvent(touch('touchend', 0, 110, 1));
+  target.dispatchEvent(touch('touchmove', 0, 110, 1));
+  assert.deepEqual(events, [
+    { dx: -80, dy: 5, duration: 20 },
+    { dx: -150, dy: 10, duration: 50 },
+    'left',
+  ]);
+});
+
+test('cancels each rejected gesture once and skips filtered starts', () => {
+  const events = [];
+  const { swipe, swipes } = setup({
+    directions: ['right'],
+    shouldStart: (event) => event.changedTouches[0].pageY === 0,
+    onCancel: () => events.push('cancel'),
+  });
+  swipe([0, 10], [200, 10]);
+  swipe([0, 0], [10, 0]);
+  swipe([0, 0], [200, 0], 301);
+  swipe([0, 0], [0, 200]);
+  swipe([0, 0], [200, 0]);
+  assert.deepEqual(events, ['cancel', 'cancel', 'cancel']);
+  assert.deepEqual(swipes, ['right']);
+});
+
+test('touch cancellation and a second finger each notify once', () => {
+  const events = [];
+  const { target, swipes } = setup({ onCancel: () => events.push('cancel') });
+  target.dispatchEvent(touch('touchstart', 0, 0, 1));
+  target.dispatchEvent(touch('touchcancel', 0, 0, 1));
+  target.dispatchEvent(touch('touchend', 200, 0, 1));
+  target.dispatchEvent(touch('touchstart', 0, 0, 1));
+  target.dispatchEvent(touch('touchstart', 50, 0, 2));
+  target.dispatchEvent(touch('touchend', 200, 0, 1));
+  assert.deepEqual(events, ['cancel', 'cancel']);
+  assert.deepEqual(swipes, []);
+});
+
 test('disable removes listeners and enable restores them', () => {
   const { swiper, swipes, swipe } = setup();
 
@@ -407,6 +459,28 @@ test('disable discards a touch in progress', () => {
   swiper.disable();
   swiper.enable();
   target.dispatchEvent(touch('touchend', 0, 200));
+  assert.deepEqual(swipes, []);
+});
+
+test('pointer feedback ignores unrelated input and stops on capture loss or disable', () => {
+  const events = [];
+  const { target, swiper, swipes } = setup({
+    input: 'pointer',
+    onMove: (move) => events.push(move),
+    onCancel: () => events.push('cancel'),
+  });
+  target.dispatchEvent(pointer('pointerdown', 10, 20));
+  now += 30;
+  target.dispatchEvent(pointer('pointermove', 200, 10, { pointerId: 2 }));
+  target.dispatchEvent(pointer('pointercancel', 200, 10, { pointerId: 2 }));
+  target.dispatchEvent(pointer('pointermove', 60, 10));
+  target.dispatchEvent(pointer('lostpointercapture', 60, 10));
+  target.dispatchEvent(pointer('pointerup', 200, 0));
+  target.dispatchEvent(pointer('pointerdown', 0, 0));
+  swiper.disable();
+  swiper.disable();
+  target.dispatchEvent(pointer('pointermove', 200, 0));
+  assert.deepEqual(events, [{ dx: 50, dy: -10, duration: 30 }, 'cancel', 'cancel']);
   assert.deepEqual(swipes, []);
 });
 

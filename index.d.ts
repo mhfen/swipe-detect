@@ -8,6 +8,14 @@ export interface SwipeOptions {
   directions?: readonly SwipeDirection[];
   maxAngle?: number;
   flick?: { minDistance: number; minVelocity: number };
+  onMove?: (move: SwipeMove) => void;
+  onCancel?: () => void;
+}
+
+export interface SwipeMove {
+  dx: number;
+  dy: number;
+  duration: number;
 }
 
 export interface SwipeDetails {
