@@ -1,11 +1,17 @@
 const LISTENER_OPTIONS = { passive: true };
 
 class SwipeDetect {
-  constructor(target, callback, threshold, allowedTime) {
+  constructor(target, callback, { threshold = 150, allowedTime = 300, directions, maxAngle = 45 }) {
+    if (!(maxAngle >= 0 && maxAngle <= 45)) {
+      throw new RangeError('maxAngle must be between 0 and 45 degrees');
+    }
+
     this.target = target;
     this.callback = callback;
     this.threshold = threshold;
     this.allowedTime = allowedTime;
+    this.directions = directions;
+    this.maxAngle = maxAngle;
     this.start = null;
 
     this.enable();
@@ -46,19 +52,36 @@ class SwipeDetect {
     if (!start || Date.now() - start.time > this.allowedTime) return;
 
     const { pageX, pageY } = e.changedTouches[0];
-    const direction = getDirection(pageX - start.x, pageY - start.y, this.threshold);
+    const direction = getDirection(pageX - start.x, pageY - start.y, this);
     if (direction) this.callback(direction);
   };
 }
 
-function getDirection(dx, dy, threshold) {
+function getDirection(dx, dy, { threshold, directions, maxAngle }) {
   const absX = Math.abs(dx);
   const absY = Math.abs(dy);
+  const distance = Math.max(absX, absY);
+  if (absX === absY || distance < threshold) return null;
 
-  if (absX > absY && absX >= threshold) return dx < 0 ? 'left' : 'right';
-  if (absY > absX && absY >= threshold) return dy < 0 ? 'up' : 'down';
-  return null;
+  if (maxAngle < 45) {
+    const angle = Math.atan2(Math.min(absX, absY), distance) * 180 / Math.PI;
+    if (angle > maxAngle) return null;
+  }
+
+  const direction = absX > absY
+    ? (dx < 0 ? 'left' : 'right')
+    : (dy < 0 ? 'up' : 'down');
+  if (directions && !directions.includes(direction)) return null;
+  return direction;
 }
+
+/**
+ * @typedef {object} SwipeOptions
+ * @property {number} [threshold=150] Minimum distance in px
+ * @property {number} [allowedTime=300] Maximum duration in ms
+ * @property {string[]} [directions] Accepted swipe directions
+ * @property {number} [maxAngle=45] Maximum angle from the dominant axis in degrees
+ */
 
 /**
  * Listens for swipes on `target` and calls `callback` with
@@ -66,10 +89,11 @@ function getDirection(dx, dy, threshold) {
  *
  * @param {EventTarget} target Element to listen on
  * @param {(direction: string) => void} callback Receives the swipe direction
- * @param {number} [threshold=150] Minimum distance in px for a swipe
+ * @param {number|SwipeOptions} [threshold=150] Minimum distance in px or options
  * @param {number} [allowedTime=300] Maximum duration in ms for a swipe
  * @returns {SwipeDetect} Call `.disable()` to remove listeners
  */
 export default function swipeDetect(target, callback, threshold = 150, allowedTime = 300) {
-  return new SwipeDetect(target, callback, threshold, allowedTime);
+  const options = typeof threshold === 'object' ? threshold : { threshold, allowedTime };
+  return new SwipeDetect(target, callback, options);
 }
