@@ -74,7 +74,7 @@ class SwipeDetect {
     this.onMove({
       dx: point.pageX - start.x,
       dy: point.pageY - start.y,
-      duration: Date.now() - start.time,
+      duration: getDuration(start, e),
     });
   };
 
@@ -89,7 +89,7 @@ class SwipeDetect {
     const { pointerId, pageX, pageY } = e;
     const captureTarget = e.target?.setPointerCapture ? e.target : this.target;
     captureTarget.setPointerCapture?.(pointerId);
-    this.start = { pointerId, captureTarget, x: pageX, y: pageY, time: Date.now() };
+    this.start = { pointerId, captureTarget, x: pageX, y: pageY, timeStamp: e.timeStamp, time: Date.now() };
   };
 
   endPointer = (e) => {
@@ -113,7 +113,7 @@ class SwipeDetect {
     if (this.shouldStart && !this.shouldStart(e)) return;
 
     const { identifier, pageX, pageY } = e.changedTouches[0];
-    this.start = { identifier, x: pageX, y: pageY, time: Date.now() };
+    this.start = { identifier, x: pageX, y: pageY, timeStamp: e.timeStamp, time: Date.now() };
   };
 
   detectSwipeDirection = (e) => {
@@ -124,7 +124,7 @@ class SwipeDetect {
     if (!point) return;
     this.start = null;
 
-    const duration = Date.now() - start.time;
+    const duration = getDuration(start, e);
     if (duration > this.allowedTime) return this.onCancel?.();
 
     const { pageX, pageY } = point;
@@ -170,6 +170,14 @@ function getDirection(dx, dy, { threshold, directions, maxAngle, flick }, durati
     : (dy < 0 ? 'up' : 'down');
   if (directions && !directions.includes(direction)) return null;
   return direction;
+}
+
+function getDuration(start, event) {
+  if (Number.isFinite(start.timeStamp) && start.timeStamp >= 0 &&
+      Number.isFinite(event.timeStamp) && event.timeStamp >= start.timeStamp) {
+    return event.timeStamp - start.timeStamp;
+  }
+  return Math.max(0, Date.now() - start.time);
 }
 
 /**

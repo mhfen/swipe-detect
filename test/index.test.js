@@ -14,8 +14,14 @@ afterEach(() => {
   Date.now = realNow;
 });
 
-function touch(type, pageX, pageY, identifier = 0) {
+function timedEvent(type, timeStamp) {
   const event = new Event(type);
+  Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+  return event;
+}
+
+function touch(type, pageX, pageY, identifier = 0, timeStamp = now) {
+  const event = timedEvent(type, timeStamp);
   event.changedTouches = [{ pageX, pageY, identifier }];
   return event;
 }
@@ -113,6 +119,39 @@ test('reports signed displacement, duration, distance, and average speed', () =>
       startX: 300, startY: 100, endX: 0, endY: 500, pointerType: 'touch',
     },
   });
+});
+
+test('touch timing uses event timestamps even when delivery is delayed', () => {
+  const moves = [];
+  const { target, swiper } = setup({ onMove: ({ duration }) => moves.push(duration) });
+  const swipes = [];
+  swiper.callback = (direction, { duration, velocity }) => swipes.push({ direction, duration, velocity });
+  const dispatch = (type, pageX, timeStamp) => {
+    target.dispatchEvent(touch(type, pageX, 0, 0, timeStamp));
+  };
+
+  dispatch('touchstart', 0, 100);
+  now = 500;
+  dispatch('touchmove', 100, 150);
+  now = 600;
+  dispatch('touchend', 200, 200);
+  dispatch('touchstart', 0, 500);
+  now = 610;
+  dispatch('touchend', 200, 1100);
+  assert.deepEqual(moves, [50]);
+  assert.deepEqual(swipes, [{ direction: 'right', duration: 100, velocity: 2 }]);
+});
+
+test('unusable timestamps fall back to elapsed handler time', () => {
+  const { target, swiper } = setup();
+  const durations = [];
+  swiper.callback = (direction, { duration }) => durations.push(duration);
+  for (const [start, end] of [[null, 1000], [1000, NaN], [1000, 900], [-1, 10]]) {
+    target.dispatchEvent(touch('touchstart', 0, 0, 0, start));
+    now += 60;
+    target.dispatchEvent(touch('touchend', 200, 0, 0, end));
+  }
+  assert.deepEqual(durations, [60, 60, 60, 60]);
 });
 
 test('reports zero velocity when both touches have the same timestamp', () => {
@@ -268,7 +307,7 @@ for (const trackedIndex of [0, 1]) {
       onCancel: () => events.push('cancel'),
     });
     const dispatch = (type, pageX) => {
-      const event = new Event(type);
+      const event = timedEvent(type, now);
       const touches = [{ identifier: 2, pageX: 100, pageY: 0 }];
       touches.splice(trackedIndex, 0, { identifier: 1, pageX, pageY: 0 });
       event.changedTouches = { ...touches, length: touches.length };
@@ -311,7 +350,7 @@ test('touchcancel discards the pending swipe', () => {
 });
 
 function pointer(type, pageX, pageY, overrides = {}) {
-  return Object.assign(new Event(type), {
+  return Object.assign(timedEvent(type, now), {
     pageX, pageY, pointerId: 1, isPrimary: true, button: 0, ...overrides,
   });
 }
@@ -355,6 +394,27 @@ test('shouldStart filters pointers before capture', () => {
   target.dispatchEvent(pointer('pointerdown', 0, 0, { pointerType: 'pen', pointerId: 2 }));
   target.dispatchEvent(pointer('pointerup', 200, 0, { pointerId: 2 }));
   assert.deepEqual(captures, [2]);
+  assert.deepEqual(swipes, ['right']);
+});
+
+test('pointer flicks use event time for speed and the inclusive duration limit', () => {
+  const { target, swipes } = setup({
+    input: 'pointer',
+    allowedTime: 60,
+    flick: { minDistance: 90, minVelocity: 1.5 },
+  });
+  const start = pointer('pointerdown', 0, 0);
+  now = 60;
+  const end = pointer('pointerup', 90, 0);
+  now = 500;
+  target.dispatchEvent(start);
+  now = 800;
+  target.dispatchEvent(end);
+  target.dispatchEvent(pointer('pointerdown', 0, 0));
+  now = 861;
+  const tooLate = pointer('pointerup', -90, 0);
+  now = 810;
+  target.dispatchEvent(tooLate);
   assert.deepEqual(swipes, ['right']);
 });
 
