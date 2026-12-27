@@ -3,9 +3,13 @@ const LISTENER_OPTIONS = { passive: true };
 class SwipeDetect {
   constructor(target, callback, {
     threshold = 150, allowedTime = 300, directions, maxAngle = 45, input = 'touch', shouldStart,
+    flick,
   }) {
     if (!(maxAngle >= 0 && maxAngle <= 45)) {
       throw new RangeError('maxAngle must be between 0 and 45 degrees');
+    }
+    if (flick && ![flick.minDistance, flick.minVelocity].every(value => Number.isFinite(value) && value > 0)) {
+      throw new RangeError('flick requires positive, finite minDistance and minVelocity');
     }
 
     this.target = target;
@@ -15,6 +19,7 @@ class SwipeDetect {
     this.allowedTime = allowedTime;
     this.directions = directions;
     this.maxAngle = maxAngle;
+    this.flick = flick;
     this.start = null;
     this.listeners = input === 'pointer'
       ? [
@@ -100,7 +105,7 @@ class SwipeDetect {
     const { pageX, pageY } = e.changedTouches?.[0] ?? e;
     const dx = pageX - start.x;
     const dy = pageY - start.y;
-    const direction = getDirection(dx, dy, this);
+    const direction = getDirection(dx, dy, this, duration);
     if (!direction) return;
 
     const distance = Math.hypot(dx, dy);
@@ -113,11 +118,15 @@ class SwipeDetect {
   };
 }
 
-function getDirection(dx, dy, { threshold, directions, maxAngle }) {
+function getDirection(dx, dy, { threshold, directions, maxAngle, flick }, duration) {
   const absX = Math.abs(dx);
   const absY = Math.abs(dy);
   const distance = Math.max(absX, absY);
-  if (absX === absY || distance < threshold) return null;
+  if (absX === absY) return null;
+  if (distance < threshold) {
+    if (!flick || distance < flick.minDistance || duration <= 0) return null;
+    if (Math.hypot(dx, dy) / duration < flick.minVelocity) return null;
+  }
 
   if (maxAngle < 45) {
     const angle = Math.atan2(Math.min(absX, absY), distance) * 180 / Math.PI;
@@ -139,6 +148,7 @@ function getDirection(dx, dy, { threshold, directions, maxAngle }) {
  * @property {number} [allowedTime=300] Maximum duration in ms
  * @property {string[]} [directions] Accepted swipe directions
  * @property {number} [maxAngle=45] Maximum angle from the dominant axis in degrees
+ * @property {{minDistance: number, minVelocity: number}} [flick] Short swipe limits in px and px/ms
  */
 
 /**

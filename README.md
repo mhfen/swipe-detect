@@ -56,6 +56,7 @@ const swiper = swipeDetect(element, (direction) => {
 | `allowedTime` | `300` | Maximum duration in ms |
 | `directions` | All four | Accepted directions. An empty array ignores every swipe. |
 | `maxAngle` | `45` | Maximum deviation from the dominant axis in degrees, from 0 to 45 |
+| `flick` | Disabled | Accept shorter gestures that meet both `minDistance` and `minVelocity` |
 
 The limits are inclusive. Exact diagonals are always ignored.
 
@@ -66,6 +67,16 @@ swipeDetect(card, dismiss, {
   shouldStart: (event) => event.target instanceof Node && handle.contains(event.target),
 });
 ```
+
+For shorter flicks, set `flick` alongside the normal threshold. This example accepts a 90 px swipe in 60 ms.
+
+```javascript
+swipeDetect(element, onSwipe, {
+  flick: { minDistance: 90, minVelocity: 1.5 },
+});
+```
+
+Both limits are inclusive. `minDistance` measures movement along the dominant axis in px. `minVelocity` measures average straight-line speed in px/ms. The time, direction, and angle filters apply to all swipes.
 
 ### Gesture details
 

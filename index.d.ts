@@ -7,6 +7,7 @@ export interface SwipeOptions {
   allowedTime?: number;
   directions?: readonly SwipeDirection[];
   maxAngle?: number;
+  flick?: { minDistance: number; minVelocity: number };
 }
 
 export interface SwipeDetails {
