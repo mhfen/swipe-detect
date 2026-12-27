@@ -72,11 +72,18 @@ class SwipeDetect {
   };
 
   recordTouchStartValues = (e) => {
-    const { pageX, pageY } = e.changedTouches[0];
-    this.start = { x: pageX, y: pageY, time: Date.now() };
+    if (this.start || e.changedTouches.length !== 1 || e.touches?.length > 1) {
+      this.reset();
+      return;
+    }
+
+    const { identifier, pageX, pageY } = e.changedTouches[0];
+    this.start = { identifier, x: pageX, y: pageY, time: Date.now() };
   };
 
   detectSwipeDirection = (e) => {
+    if (this.start?.identifier !== e.changedTouches?.[0]?.identifier) return;
+
     const start = this.start;
     this.start = null;
     if (!start) return;

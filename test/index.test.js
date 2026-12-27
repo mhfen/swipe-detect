@@ -14,9 +14,9 @@ afterEach(() => {
   Date.now = realNow;
 });
 
-function touch(type, pageX, pageY) {
+function touch(type, pageX, pageY, identifier = 0) {
   const event = new Event(type);
-  event.changedTouches = [{ pageX, pageY }];
+  event.changedTouches = [{ pageX, pageY, identifier }];
   return event;
 }
 
@@ -163,6 +163,53 @@ test('ignores touchend without touchstart', () => {
   const { target, swipes } = setup();
   target.dispatchEvent(touch('touchend', 0, 200));
   assert.deepEqual(swipes, []);
+});
+
+for (const firstToLift of [1, 2]) {
+  test(`cancels a two-finger gesture when finger ${firstToLift} lifts first`, () => {
+    const { target, swipes, swipe } = setup();
+    target.dispatchEvent(touch('touchstart', 0, 0, 1));
+    target.dispatchEvent(touch('touchstart', 300, 0, 2));
+    const end = (id) => target.dispatchEvent(touch('touchend', id === 1 ? 0 : 500, 0, id));
+    end(firstToLift);
+    end(3 - firstToLift);
+    assert.deepEqual(swipes, []);
+
+    swipe([0, 0], [200, 0]);
+    assert.deepEqual(swipes, ['right']);
+  });
+}
+
+test('two stationary fingers cannot produce a swipe', () => {
+  const { target, swipes } = setup();
+  target.dispatchEvent(touch('touchstart', 0, 0, 1));
+  target.dispatchEvent(touch('touchstart', 300, 0, 2));
+  target.dispatchEvent(touch('touchend', 0, 0, 1));
+  target.dispatchEvent(touch('touchend', 300, 0, 2));
+  assert.deepEqual(swipes, []);
+});
+
+test('ignores simultaneous touches and touches already active elsewhere', () => {
+  const { target, swipes } = setup();
+  const start = touch('touchstart', 0, 0, 1);
+  const other = { pageX: 300, pageY: 0, identifier: 2 };
+  start.changedTouches.push(other);
+  target.dispatchEvent(start);
+  target.dispatchEvent(touch('touchend', 200, 0, 1));
+
+  start.touches = start.changedTouches;
+  start.changedTouches = [other];
+  target.dispatchEvent(start);
+  target.dispatchEvent(touch('touchend', 0, 0, 2));
+  assert.deepEqual(swipes, []);
+});
+
+test('ignores an unrelated touchend and waits for the matching finger', () => {
+  const { target, swipes } = setup();
+  target.dispatchEvent(touch('touchstart', 0, 0, 1));
+  target.dispatchEvent(touch('touchend', 0, 200, 2));
+  target.dispatchEvent(touch('touchend', 200, 0, 1));
+  assert.deepEqual(swipes, ['right']);
 });
 
 test('touchcancel discards the pending swipe', () => {
