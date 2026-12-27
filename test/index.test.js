@@ -108,7 +108,10 @@ test('reports signed displacement, duration, distance, and average speed', () =>
   swipe([300, 100], [0, 500], 200);
   assert.deepEqual(result, {
     direction: 'down',
-    details: { dx: -300, dy: 400, duration: 200, distance: 500, velocity: 2.5 },
+    details: {
+      dx: -300, dy: 400, duration: 200, distance: 500, velocity: 2.5,
+      startX: 300, startY: 100, endX: 0, endY: 500, pointerType: 'touch',
+    },
   });
 });
 
@@ -227,6 +230,19 @@ function pointer(type, pageX, pageY, overrides = {}) {
 }
 
 for (const pointerType of ['mouse', 'pen', 'touch']) {
+  test(`reports page coordinates and input type for a ${pointerType} swipe`, () => {
+    const { target, swiper } = setup({ input: 'pointer' });
+    let details;
+    swiper.callback = (direction, result) => {
+      details = result;
+    };
+    target.dispatchEvent(pointer('pointerdown', 12, 34, { pointerType }));
+    target.dispatchEvent(pointer('pointerup', 212, 56, { pointerType }));
+    const { startX, startY, endX, endY } = details;
+    assert.deepEqual({ startX, startY, endX, endY }, { startX: 12, startY: 34, endX: 212, endY: 56 });
+    assert.equal(details.pointerType, pointerType);
+  });
+
   test(`detects a ${pointerType} swipe only in pointer mode`, () => {
     const { target, swipes, swipe } = setup({ input: 'pointer', directions: ['right'] });
     const touchOnly = setup();

@@ -74,6 +74,9 @@ swipeDetect(element, (direction, { velocity }) => {
 | `duration` | Elapsed time in ms |
 | `distance` | Straight-line distance between start and end in px |
 | `velocity` | Average speed in px/ms. Zero when the duration is zero. |
+| `startX`, `startY` | Starting page coordinates in px |
+| `endX`, `endY` | Ending page coordinates in px |
+| `pointerType` | `'touch'` for touch events. Pointer events report the browser’s input type, such as `'mouse'`, `'pen'`, or `'touch'`. |
 
 ### Pointer Events
 
