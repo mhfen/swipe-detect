@@ -51,6 +51,54 @@ for (const [direction, to] of [
   });
 }
 
+test('options preserve defaults and accept near-diagonal swipes', () => {
+  const { swiper, swipes, swipe } = setup({});
+  assert.equal(swiper.threshold, 150);
+  assert.equal(swiper.allowedTime, 300);
+  swipe([0, 0], [151, 150]);
+  swipe([0, 0], [150, 150]);
+  assert.deepEqual(swipes, ['right']);
+});
+
+test('options apply distance, time, and direction filters together', () => {
+  const { swipes, swipe } = setup({ threshold: 80, allowedTime: 400, directions: ['left', 'right'] });
+  swipe([80, 0], [0, 0], 400);
+  swipe([0, 0], [80, 0], 400);
+  swipe([0, 0], [79, 0]);
+  swipe([0, 0], [80, 0], 401);
+  swipe([0, 0], [0, 200]);
+  assert.deepEqual(swipes, ['left', 'right']);
+});
+
+test('an empty direction list rejects every swipe', () => {
+  const { swipes, swipe } = setup({ directions: [] });
+  swipe([0, 0], [200, 0]);
+  assert.deepEqual(swipes, []);
+});
+
+test('maxAngle includes its boundary on both axes', () => {
+  const { swipes, swipe } = setup({ maxAngle: 30 });
+  const boundary = 100 * Math.sqrt(3);
+  swipe([0, 0], [boundary, 100]);
+  swipe([0, 0], [100, -boundary]);
+  swipe([0, 0], [boundary, 101]);
+  swipe([0, 0], [101, -boundary]);
+  assert.deepEqual(swipes, ['right', 'up']);
+});
+
+test('zero degrees requires movement along one axis', () => {
+  const { swipes, swipe } = setup({ maxAngle: 0 });
+  swipe([0, 0], [200, 1]);
+  swipe([0, 0], [0, 200]);
+  assert.deepEqual(swipes, ['down']);
+});
+
+test('rejects angles outside the supported range', () => {
+  for (const maxAngle of [-1, 46, NaN]) {
+    assert.throws(() => setup({ maxAngle }), RangeError);
+  }
+});
+
 test('ignores swipe under threshold', () => {
   const { swipes, swipe } = setup(150);
   swipe([150, 150], [50, 150]);

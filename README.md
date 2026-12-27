@@ -35,6 +35,28 @@ swiper.enable();  // re-attach
 | `threshold` | `150` | Minimum distance in px |
 | `allowedTime` | `300` | Maximum swipe duration in ms |
 
+You can also pass an options object as the third argument. For example, a carousel can accept horizontal swipes within 20° of the horizontal axis.
+
+```javascript
+const swiper = swipeDetect(element, (direction) => {
+  console.log(direction);
+}, {
+  threshold: 80,
+  allowedTime: 400,
+  directions: ['left', 'right'],
+  maxAngle: 20,
+});
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `threshold` | `150` | Minimum movement along the dominant axis in px |
+| `allowedTime` | `300` | Maximum duration in ms |
+| `directions` | All four | Accepted directions. An empty array ignores every swipe. |
+| `maxAngle` | `45` | Maximum deviation from the dominant axis in degrees, from 0 to 45 |
+
+The limits are inclusive. Exact diagonals are always ignored.
+
 Zero dependencies. Ships as an ES module with TypeScript types.
 
 ## Contributing
