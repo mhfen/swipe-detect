@@ -43,12 +43,14 @@ class SwipeDetect {
   }
 
   enable() {
+    this.enabled = true;
     for (const [type, listener] of this.listeners) {
       this.target.addEventListener(type, listener, LISTENER_OPTIONS);
     }
   }
 
   disable() {
+    this.enabled = false;
     for (const [type, listener] of this.listeners) {
       this.target.removeEventListener(type, listener, LISTENER_OPTIONS);
     }
@@ -85,6 +87,7 @@ class SwipeDetect {
     }
 
     if (this.shouldStart && !this.shouldStart(e)) return;
+    if (!this.enabled) return;
 
     const { pointerId, pageX, pageY } = e;
     const captureTarget = e.target?.setPointerCapture ? e.target : this.target;
@@ -111,6 +114,7 @@ class SwipeDetect {
     }
 
     if (this.shouldStart && !this.shouldStart(e)) return;
+    if (!this.enabled) return;
 
     const { identifier, pageX, pageY } = e.changedTouches[0];
     this.start = { identifier, x: pageX, y: pageY, timeStamp: e.timeStamp, time: Date.now() };

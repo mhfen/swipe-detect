@@ -543,6 +543,37 @@ test('touch cancellation and a second finger each notify once', () => {
   assert.deepEqual(swipes, []);
 });
 
+for (const input of ['touch', 'pointer']) {
+  test(`disable inside shouldStart stops ${input} tracking before capture`, () => {
+    const captures = [];
+    const cancellations = [];
+    let disableOnStart = true;
+    const { target, swiper, swipes } = setup({
+      input,
+      shouldStart() {
+        if (disableOnStart) swiper.disable();
+        return true;
+      },
+      onCancel: () => cancellations.push('cancel'),
+    });
+    target.setPointerCapture = (id) => captures.push(id);
+    const down = () => input === 'touch' ? touch('touchstart', 0, 0) : pointer('pointerdown', 0, 0);
+    const up = () => input === 'touch' ? touch('touchend', 200, 0) : pointer('pointerup', 200, 0);
+
+    target.dispatchEvent(down());
+    assert.deepEqual(captures, []);
+    swiper.enable();
+    target.dispatchEvent(up());
+    assert.deepEqual(swipes, []);
+
+    disableOnStart = false;
+    target.dispatchEvent(down());
+    target.dispatchEvent(up());
+    assert.deepEqual(swipes, ['right']);
+    assert.deepEqual(cancellations, []);
+  });
+}
+
 test('disable removes listeners and enable restores them', () => {
   const { swiper, swipes, swipe } = setup();
 
