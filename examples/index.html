@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>swipe-detect examples</title>
+    <style>
+      body {
+        max-width: 36rem;
+        margin: 3rem auto;
+        padding: 0 1.25rem;
+        color: #1b2432;
+        background: #f7f8fa;
+        font: 1rem/1.5 system-ui, sans-serif;
+      }
+      h1 { font-size: 2rem; }
+      h2 { font-size: 1.25rem; margin-top: 2rem; }
+      button {
+        padding: 0.65rem 1rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: #fff;
+        color: #1b2432;
+        font: inherit;
+        cursor: pointer;
+      }
+      #carousel, #card {
+        touch-action: pan-y pinch-zoom;
+        user-select: none;
+        padding: 2rem 1rem;
+        border-radius: 1rem;
+        text-align: center;
+        cursor: grab;
+      }
+      #carousel { background: #213b78; color: white; }
+      #carousel p { font-size: 1.75rem; margin: 0 0 1rem; }
+      #card { background: #c7efdc; }
+      #card p { margin-top: 0; }
+      #card:active { cursor: grabbing; }
+      #restore { border: 1px solid #8994a4; }
+      .stage { overflow: hidden; padding: 0.25rem; }
+      footer { margin-top: 2rem; }
+    </style>
+    <script type="importmap">
+      { "imports": { "swipe-detect": "../index.js" } }
+    </script>
+    <script type="module" src="./carousel.js"></script>
+    <script type="module" src="./dismiss.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>swipe-detect</h1>
+      <h2>Carousel</h2>
+      <p>Swipe left or right, drag with a mouse, or use the buttons.</p>
+      <div id="carousel">
+        <p aria-live="polite">Slide 1 of 3</p>
+        <button>Previous</button>
+        <button>Next</button>
+      </div>
+      <h2>Swipe to dismiss</h2>
+      <p>Drag the card sideways. A short, slow drag snaps back. A quick flick dismisses it.</p>
+      <div class="stage">
+        <div id="card">
+          <p>Changes saved</p>
+          <button>Dismiss</button>
+        </div>
+        <button id="restore" hidden>Show card again</button>
+      </div>
+    </main>
+    <footer>
+      <a href="https://github.com/mhfen/swipe-detect/tree/master/examples">View the example code</a>
+    </footer>
+  </body>
+</html>
