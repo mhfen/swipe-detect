@@ -7,9 +7,19 @@ export interface SwipeOptions {
   maxAngle?: number;
 }
 
+export interface SwipeDetails {
+  dx: number;
+  dy: number;
+  duration: number;
+  distance: number;
+  velocity: number;
+}
+
+export type SwipeCallback = (direction: SwipeDirection, details: SwipeDetails) => void;
+
 export interface SwipeDetect {
   readonly target: EventTarget;
-  callback: (direction: SwipeDirection) => void;
+  callback: SwipeCallback;
   threshold: number;
   allowedTime: number;
   directions?: readonly SwipeDirection[];
@@ -20,13 +30,13 @@ export interface SwipeDetect {
 
 export default function swipeDetect(
   target: EventTarget,
-  callback: (direction: SwipeDirection) => void,
+  callback: SwipeCallback,
   options: SwipeOptions,
 ): SwipeDetect;
 
 export default function swipeDetect(
   target: EventTarget,
-  callback: (direction: SwipeDirection) => void,
+  callback: SwipeCallback,
   threshold?: number,
   allowedTime?: number,
 ): SwipeDetect;

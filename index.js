@@ -42,11 +42,20 @@ class SwipeDetect {
   detectSwipeDirection = (e) => {
     const start = this.start;
     this.start = null;
-    if (!start || Date.now() - start.time > this.allowedTime) return;
+    if (!start) return;
+
+    const duration = Date.now() - start.time;
+    if (duration > this.allowedTime) return;
 
     const { pageX, pageY } = e.changedTouches[0];
-    const direction = getDirection(pageX - start.x, pageY - start.y, this);
-    if (direction) this.callback(direction);
+    const dx = pageX - start.x;
+    const dy = pageY - start.y;
+    const direction = getDirection(dx, dy, this);
+    if (!direction) return;
+
+    const distance = Math.hypot(dx, dy);
+    const velocity = duration > 0 ? distance / duration : 0;
+    this.callback(direction, { dx, dy, duration, distance, velocity });
   };
 }
 
@@ -77,11 +86,19 @@ function getDirection(dx, dy, { threshold, directions, maxAngle }) {
  */
 
 /**
- * Listens for swipes on `target` and calls `callback` with
- * 'left' | 'right' | 'up' | 'down'.
+ * @typedef {object} SwipeDetails
+ * @property {number} dx Horizontal displacement in px
+ * @property {number} dy Vertical displacement in px
+ * @property {number} duration Elapsed time in ms
+ * @property {number} distance Straight-line distance in px
+ * @property {number} velocity Average speed in px/ms
+ */
+
+/**
+ * Listens for swipes on `target`.
  *
  * @param {EventTarget} target Element to listen on
- * @param {(direction: string) => void} callback Receives the swipe direction
+ * @param {(direction: 'left'|'right'|'up'|'down', details: SwipeDetails) => void} callback Receives the direction and measurements
  * @param {number|SwipeOptions} [threshold=150] Minimum distance in px or options
  * @param {number} [allowedTime=300] Maximum duration in ms for a swipe
  * @returns {SwipeDetect} Call `.disable()` to remove listeners
