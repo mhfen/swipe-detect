@@ -145,6 +145,37 @@ test('ignores swipe under threshold', () => {
   assert.deepEqual(swipes, []);
 });
 
+test('short flicks require both distance and speed at inclusive boundaries', () => {
+  const { swipes, swipe } = setup({ flick: { minDistance: 90, minVelocity: 1.5 } });
+  swipe([0, 0], [90, 0], 60);
+  swipe([0, 0], [89, 0], 20);
+  swipe([0, 0], [90, 0], 61);
+  swipe([0, 0], [90, 0], 0);
+  swipe([0, 0], [0, 150], 300);
+  assert.deepEqual(swipes, ['right', 'down']);
+});
+
+test('flicks respect the time, direction, and angle filters', () => {
+  const { swipes, swipe } = setup({
+    flick: { minDistance: 60, minVelocity: 1 },
+    allowedTime: 80,
+    directions: ['right'],
+    maxAngle: 20,
+  });
+  swipe([0, 0], [90, 0], 81);
+  swipe([0, 0], [-90, 0], 60);
+  swipe([0, 0], [90, 60], 60);
+  swipe([0, 0], [90, 0], 60);
+  assert.deepEqual(swipes, ['right']);
+});
+
+test('flick limits must be positive and finite', () => {
+  for (const value of [0, -1, NaN, Infinity]) {
+    assert.throws(() => setup({ flick: { minDistance: value, minVelocity: 1 } }), RangeError);
+    assert.throws(() => setup({ flick: { minDistance: 40, minVelocity: value } }), RangeError);
+  }
+});
+
 test('threshold is inclusive', () => {
   const { swipes, swipe } = setup(150);
   swipe([200, 200], [50, 200]);
