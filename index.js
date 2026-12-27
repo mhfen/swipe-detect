@@ -100,7 +100,11 @@ class SwipeDetect {
 
     const distance = Math.hypot(dx, dy);
     const velocity = duration > 0 ? distance / duration : 0;
-    this.callback(direction, { dx, dy, duration, distance, velocity });
+    this.callback(direction, {
+      dx, dy, duration, distance, velocity,
+      startX: start.x, startY: start.y, endX: pageX, endY: pageY,
+      pointerType: e.changedTouches ? 'touch' : e.pointerType,
+    });
   };
 }
 
@@ -133,6 +137,11 @@ function getDirection(dx, dy, { threshold, directions, maxAngle }) {
 
 /**
  * @typedef {object} SwipeDetails
+ * @property {number} startX Starting page X coordinate in px
+ * @property {number} startY Starting page Y coordinate in px
+ * @property {number} endX Ending page X coordinate in px
+ * @property {number} endY Ending page Y coordinate in px
+ * @property {string} pointerType Input device type
  * @property {number} dx Horizontal displacement in px
  * @property {number} dy Vertical displacement in px
  * @property {number} duration Elapsed time in ms

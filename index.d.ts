@@ -9,6 +9,11 @@ export interface SwipeOptions {
 }
 
 export interface SwipeDetails {
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  pointerType: string;
   dx: number;
   dy: number;
   duration: number;
