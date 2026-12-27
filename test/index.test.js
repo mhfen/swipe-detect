@@ -268,7 +268,7 @@ for (const trackedIndex of [0, 1]) {
       onCancel: () => events.push('cancel'),
     });
     const dispatch = (type, pageX) => {
-      const event = new Event(type);
+      const event = touch(type, pageX, 0, 1);
       const touches = [{ identifier: 2, pageX: 100, pageY: 0 }];
       touches.splice(trackedIndex, 0, { identifier: 1, pageX, pageY: 0 });
       event.changedTouches = { ...touches, length: touches.length };

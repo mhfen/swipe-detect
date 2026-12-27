@@ -117,11 +117,10 @@ class SwipeDetect {
   };
 
   detectSwipeDirection = (e) => {
-    const start = this.start;
-    if (!start) return;
-
-    const point = getTrackedPoint(e, start);
+    const point = this.start && getTrackedPoint(e, this.start);
     if (!point) return;
+
+    const start = this.start;
     this.start = null;
 
     const duration = Date.now() - start.time;
