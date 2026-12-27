@@ -17,11 +17,13 @@ Or use `yarn add swipe-detect`.
 
 ## Quick start
 
-Swipe left to advance, swipe right to go back, or use the buttons. The `touch-action` setting keeps vertical scrolling and pinch zoom available.
+Drag the slide left to advance or right to go back. The buttons sit outside the drag area. The `touch-action` setting keeps vertical scrolling and pinch zoom available.
 
 ```html
-<div id="carousel" style="touch-action: pan-y pinch-zoom">
-  <p aria-live="polite">Slide 1 of 3</p>
+<div id="carousel">
+  <div class="slide" style="touch-action: pan-y pinch-zoom; overflow: hidden; user-select: none">
+    <p aria-live="polite">Slide 1 of 3</p>
+  </div>
   <button>Previous</button>
   <button>Next</button>
 </div>
@@ -31,23 +33,34 @@ Swipe left to advance, swipe right to go back, or use the buttons. The `touch-ac
 import swipeDetect from 'swipe-detect';
 
 const carousel = document.querySelector('#carousel');
+const surface = carousel.querySelector('.slide');
 const label = carousel.querySelector('p');
 const [prev, next] = carousel.querySelectorAll('button');
 let slide = 1;
 
 function move(step) {
+  label.style.transform = '';
   slide = Math.max(1, Math.min(3, slide + step));
   label.textContent = `Slide ${slide} of 3`;
 }
 
 prev.onclick = () => move(-1);
 next.onclick = () => move(1);
-swipeDetect(carousel, direction => move(direction === 'left' ? 1 : -1), {
+swipeDetect(surface, direction => move(direction === 'left' ? 1 : -1), {
   input: 'pointer',
   directions: ['left', 'right'],
-  threshold: 60,
+  threshold: 40,
+  allowedTime: 2000,
+  onMove: ({ dx }) => {
+    label.style.transform = `translateX(${dx}px)`;
+  },
+  onCancel: () => {
+    label.style.transform = '';
+  },
 });
 ```
+
+For a two-finger trackpad swipe without pressing down, add the [wheel event helper](https://github.com/mhfen/swipe-detect/blob/master/examples/trackpad.js) from the live demo. Import `listenForTrackpad` from `./trackpad.js` and call `listenForTrackpad(surface, move)`.
 
 ## Swipe to dismiss
 

@@ -20,7 +20,7 @@ jobs:
       - run: |
           mkdir -p site/examples
           cp index.js site/
-          cp examples/index.html examples/carousel.js examples/dismiss.js site/examples/
+          cp examples/index.html examples/*.js site/examples/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
