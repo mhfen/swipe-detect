@@ -260,6 +260,48 @@ test('ignores an unrelated touchend and waits for the matching finger', () => {
   assert.deepEqual(swipes, ['right']);
 });
 
+for (const trackedIndex of [0, 1]) {
+  test(`tracks touch at changedTouches[${trackedIndex}] through move, end, and cancel`, () => {
+    const events = [];
+    const { target, swipes, swipe } = setup({
+      onMove: ({ dx }) => events.push(dx),
+      onCancel: () => events.push('cancel'),
+    });
+    const dispatch = (type, pageX) => {
+      const event = new Event(type);
+      const touches = [{ identifier: 2, pageX: 100, pageY: 0 }];
+      touches.splice(trackedIndex, 0, { identifier: 1, pageX, pageY: 0 });
+      event.changedTouches = { ...touches, length: touches.length };
+      target.dispatchEvent(event);
+    };
+
+    target.dispatchEvent(touch('touchstart', 0, 0, 1));
+    dispatch('touchmove', 60);
+    dispatch('touchend', 200);
+    target.dispatchEvent(touch('touchstart', 0, 0, 1));
+    dispatch('touchcancel', 100);
+    target.dispatchEvent(touch('touchend', 200, 0, 1));
+    swipe([200, 0], [0, 0]);
+    assert.deepEqual(events, [60, 'cancel']);
+    assert.deepEqual(swipes, ['right', 'left']);
+  });
+}
+
+test('empty and unrelated touch lists leave the pending gesture intact', () => {
+  const moves = [];
+  const { target, swipes } = setup({ onMove: ({ dx }) => moves.push(dx) });
+  target.dispatchEvent(touch('touchstart', 0, 0, 1));
+  for (const type of ['touchmove', 'touchcancel', 'touchend']) {
+    const event = new Event(type);
+    event.changedTouches = [];
+    target.dispatchEvent(event);
+    target.dispatchEvent(touch(type, 300, 0, 2));
+  }
+  target.dispatchEvent(touch('touchend', 200, 0, 1));
+  assert.deepEqual(moves, []);
+  assert.deepEqual(swipes, ['right']);
+});
+
 test('touchcancel discards the pending swipe', () => {
   const { target, swipes } = setup();
   target.dispatchEvent(touch('touchstart', 200, 200));
