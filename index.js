@@ -39,16 +39,13 @@ class SwipeDetect {
   };
 
   detectSwipeDirection = (e) => {
+    if (this.start?.identifier !== e.changedTouches?.[0]?.identifier) return;
+
     const start = this.start;
-    if (!start) return;
-
-    const touch = e.changedTouches[0];
-    if (!touch || touch.identifier !== start.identifier) return;
-
     this.start = null;
-    if (Date.now() - start.time > this.allowedTime) return;
+    if (!start || Date.now() - start.time > this.allowedTime) return;
 
-    const { pageX, pageY } = touch;
+    const { pageX, pageY } = e.changedTouches[0];
     const direction = getDirection(pageX - start.x, pageY - start.y, this.threshold);
     if (direction) this.callback(direction);
   };
