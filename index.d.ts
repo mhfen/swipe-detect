@@ -2,6 +2,7 @@ export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
 export interface SwipeOptions {
   input?: 'touch' | 'pointer';
+  shouldStart?: (event: TouchEvent | PointerEvent) => boolean;
   threshold?: number;
   allowedTime?: number;
   directions?: readonly SwipeDirection[];

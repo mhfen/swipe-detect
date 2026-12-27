@@ -2,7 +2,7 @@ const LISTENER_OPTIONS = { passive: true };
 
 class SwipeDetect {
   constructor(target, callback, {
-    threshold = 150, allowedTime = 300, directions, maxAngle = 45, input = 'touch',
+    threshold = 150, allowedTime = 300, directions, maxAngle = 45, input = 'touch', shouldStart,
   }) {
     if (!(maxAngle >= 0 && maxAngle <= 45)) {
       throw new RangeError('maxAngle must be between 0 and 45 degrees');
@@ -10,6 +10,7 @@ class SwipeDetect {
 
     this.target = target;
     this.callback = callback;
+    this.shouldStart = shouldStart;
     this.threshold = threshold;
     this.allowedTime = allowedTime;
     this.directions = directions;
@@ -58,6 +59,8 @@ class SwipeDetect {
       return;
     }
 
+    if (this.shouldStart && !this.shouldStart(e)) return;
+
     const { pointerId, pageX, pageY } = e;
     this.target.setPointerCapture?.(pointerId);
     this.start = { pointerId, x: pageX, y: pageY, time: Date.now() };
@@ -76,6 +79,8 @@ class SwipeDetect {
       this.reset();
       return;
     }
+
+    if (this.shouldStart && !this.shouldStart(e)) return;
 
     const { identifier, pageX, pageY } = e.changedTouches[0];
     this.start = { identifier, x: pageX, y: pageY, time: Date.now() };
@@ -124,6 +129,7 @@ function getDirection(dx, dy, { threshold, directions, maxAngle }) {
 /**
  * @typedef {object} SwipeOptions
  * @property {'touch'|'pointer'} [input='touch'] Event family to listen for
+ * @property {(event: TouchEvent|PointerEvent) => boolean} [shouldStart] Whether to track the gesture
  * @property {number} [threshold=150] Minimum distance in px
  * @property {number} [allowedTime=300] Maximum duration in ms
  * @property {string[]} [directions] Accepted swipe directions
